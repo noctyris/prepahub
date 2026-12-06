@@ -121,152 +121,409 @@ class _NotesOverviewState extends State<NotesOverview> {
         ),
     ];
 
-    return Card.filled(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Aperçu', style: tt.titleMedium),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Moyenne brute ${_fmt(simple)}',
-                        style: tt.bodySmall?.copyWith(
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Coefficients des matières',
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.tune, size: 20),
-                  onPressed: _editCoefficients,
-                ),
-                IconButton(
-                  tooltip: 'Simuler une note',
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.calculate_outlined, size: 20),
-                  onPressed: _simulate,
-                ),
-                const SizedBox(width: 4),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      'Pondérée',
-                      style: tt.labelSmall?.copyWith(
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                    Text(
-                      _fmt(weighted),
-                      style: tt.titleMedium?.copyWith(
-                        color: cs.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+    final noteCount = analytics
+        .distribution(subject: filtered)
+        .fold(0, (total, count) => total + count);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                cs.primaryContainer,
+                Color.alphaBlend(
+                  cs.tertiaryContainer.withValues(alpha: 0.35),
+                  cs.surfaceContainerLow,
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 32,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
+            border: Border.all(color: cs.primary.withValues(alpha: 0.16)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: const Text('Toutes'),
-                      visualDensity: VisualDensity.compact,
-                      selected: filtered == null,
-                      onSelected: (_) => setState(() => _subjectFilter = null),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Moyenne pondérée',
+                          style: tt.labelMedium?.copyWith(
+                            color: cs.onPrimaryContainer.withValues(
+                              alpha: 0.72,
+                            ),
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              _fmt(weighted),
+                              style: tt.displaySmall?.copyWith(
+                                color: cs.onPrimaryContainer,
+                                fontSize: 48,
+                                height: 0.95,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '/20',
+                              style: tt.labelLarge?.copyWith(
+                                color: cs.onPrimaryContainer.withValues(
+                                  alpha: 0.7,
+                                ),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  for (final subject in analytics.subjects)
+                  IconButton.filledTonal(
+                    tooltip: 'Coefficients des matières',
+                    style: IconButton.styleFrom(
+                      backgroundColor: cs.surface.withValues(alpha: 0.55),
+                      foregroundColor: cs.onSurface,
+                      minimumSize: const Size(40, 40),
+                      padding: EdgeInsets.zero,
+                    ),
+                    icon: const Icon(Icons.tune, size: 19),
+                    onPressed: _editCoefficients,
+                  ),
+                  const SizedBox(width: 6),
+                  IconButton.filledTonal(
+                    tooltip: 'Simuler une note',
+                    style: IconButton.styleFrom(
+                      backgroundColor: cs.surface.withValues(alpha: 0.55),
+                      foregroundColor: cs.onSurface,
+                      minimumSize: const Size(40, 40),
+                      padding: EdgeInsets.zero,
+                    ),
+                    icon: const Icon(Icons.calculate_outlined, size: 19),
+                    onPressed: _simulate,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _SummaryStat(
+                      label: 'Brute',
+                      value: _fmt(simple),
+                      color: cs.onPrimaryContainer,
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 27,
+                    color: cs.onPrimaryContainer.withValues(alpha: 0.14),
+                  ),
+                  Expanded(
+                    child: _SummaryStat(
+                      label: 'Notes',
+                      value: '${analytics.allNotes.length}',
+                      color: cs.onPrimaryContainer,
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 27,
+                    color: cs.onPrimaryContainer.withValues(alpha: 0.14),
+                  ),
+                  Expanded(
+                    child: _SummaryStat(
+                      label: 'Matières',
+                      value: '${analytics.subjects.length}',
+                      color: cs.onPrimaryContainer,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 34,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: ChoiceChip(
-                        label: Text(subject),
+                        label: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.grid_view_rounded, size: 14),
+                            SizedBox(width: 6),
+                            Text('Toutes'),
+                          ],
+                        ),
                         visualDensity: VisualDensity.compact,
-                        selected: filtered == subject,
+                        selectedColor: cs.surface,
+                        selected: filtered == null,
                         onSelected: (_) =>
-                            setState(() => _subjectFilter = subject),
+                            setState(() => _subjectFilter = null),
                       ),
                     ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              filtered == null
-                  ? 'Répartition des notes'
-                  : 'Répartition · $filtered',
-              style: tt.labelLarge?.copyWith(color: cs.onSurfaceVariant),
-            ),
-            const SizedBox(height: 8),
-            _DistributionChart(
-              counts: analytics.distribution(subject: filtered),
-              color: subjectColor,
-              highlightBucket: myBucket,
-            ),
-            const SizedBox(height: 8),
-            const Divider(),
-            const SizedBox(height: 8),
-            Text(
-              'Évolution de la moyenne',
-              style: tt.labelLarge?.copyWith(color: cs.onSurfaceVariant),
-            ),
-            const SizedBox(height: 8),
-            _EvolutionChart(series: series, labels: analytics.weekLabels),
-            if (series.length > 1) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 12,
-                runSpacing: 6,
-                children: [
-                  for (final item in series)
-                    _LegendDot(color: item.color, label: item.label),
-                ],
+                    for (final subject in analytics.subjects)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: _subjectColor(subject, cs),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(subject),
+                            ],
+                          ),
+                          visualDensity: VisualDensity.compact,
+                          selectedColor: cs.surface,
+                          selected: filtered == subject,
+                          onSelected: (_) =>
+                              setState(() => _subjectFilter = subject),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ],
-          ],
+          ),
         ),
+        const SizedBox(height: 12),
+        _OverviewCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SectionHeader(
+                icon: Icons.bar_chart_rounded,
+                accent: subjectColor,
+                title: 'Répartition',
+                subtitle: filtered == null
+                    ? 'Tes notes par tranche de 4 points'
+                    : 'Tes notes en $filtered',
+                trailing: _CountPill(
+                  label: '$noteCount note${noteCount > 1 ? 's' : ''}',
+                ),
+              ),
+              const SizedBox(height: 18),
+              _DistributionChart(
+                counts: analytics.distribution(subject: filtered),
+                color: subjectColor,
+                highlightBucket: myBucket,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _OverviewCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SectionHeader(
+                icon: Icons.show_chart_rounded,
+                accent: subjectColor,
+                title: 'Évolution',
+                subtitle: filtered == null
+                    ? 'Moyenne par semaine'
+                    : 'Moyenne en $filtered',
+              ),
+              const SizedBox(height: 14),
+              _EvolutionChart(series: series, labels: analytics.weekLabels),
+              if (series.length > 1) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 6,
+                  children: [
+                    for (final item in series)
+                      _LegendPill(color: item.color, label: item.label),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SummaryStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _SummaryStat({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: tt.labelSmall?.copyWith(color: color.withValues(alpha: 0.65)),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: tt.titleMedium?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OverviewCard extends StatelessWidget {
+  final Widget child;
+
+  const _OverviewCard({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+        child: child,
       ),
     );
   }
 }
 
-class _LegendDot extends StatelessWidget {
-  final Color color;
-  final String label;
+class _SectionHeader extends StatelessWidget {
+  final IconData icon;
+  final Color accent;
+  final String title;
+  final String subtitle;
+  final Widget? trailing;
 
-  const _LegendDot({required this.color, required this.label});
+  const _SectionHeader({
+    required this.icon,
+    required this.accent,
+    required this.title,
+    required this.subtitle,
+    this.trailing,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.13),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Icon(icon, size: 20, color: accent),
         ),
-        const SizedBox(width: 5),
-        Text(label, style: Theme.of(context).textTheme.labelSmall),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: tt.titleSmall),
+              const SizedBox(height: 1),
+              Text(
+                subtitle,
+                style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
       ],
+    );
+  }
+}
+
+class _CountPill extends StatelessWidget {
+  final String label;
+
+  const _CountPill({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+class _LegendPill extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _LegendPill({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: cs.onSurfaceVariant),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -563,7 +820,7 @@ class _DistributionChart extends StatelessWidget {
     final highlight = highlightBucket;
 
     return SizedBox(
-      height: 96,
+      height: 116,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -580,24 +837,40 @@ class _DistributionChart extends StatelessWidget {
                         color: highlight == i
                             ? cs.primary
                             : cs.onSurfaceVariant,
-                        fontWeight: highlight == i ? FontWeight.w700 : null,
+                        fontWeight: highlight == i ? FontWeight.w800 : null,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Container(
-                      height: maxCount == 0
-                          ? 0.0
-                          : 4 + 60 * counts[i] / maxCount,
+                      height: 72,
+                      width: double.infinity,
+                      alignment: Alignment.bottomCenter,
                       decoration: BoxDecoration(
-                        color: highlight == i
-                            ? color
-                            : color.withValues(alpha: 0.55),
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(8),
+                        color: cs.surfaceContainerHighest.withValues(
+                          alpha: 0.3,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                        border: highlight == i
+                            ? Border.all(color: color.withValues(alpha: 0.45))
+                            : null,
+                      ),
+                      child: FractionallySizedBox(
+                        heightFactor: counts[i] == 0 || maxCount == 0
+                            ? 0
+                            : 0.08 + 0.92 * counts[i] / maxCount,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [color, color.withValues(alpha: 0.55)],
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
                       _labels[i],
                       style: tt.labelSmall?.copyWith(
@@ -655,12 +928,12 @@ class _EvolutionChart extends StatelessWidget {
     return Semantics(
       label: 'Évolution des moyennes par semaine',
       child: SizedBox(
-        height: 132,
+        height: 150,
         child: CustomPaint(
           painter: _EvolutionPainter(
             series: series,
             labels: labels,
-            grid: cs.outlineVariant.withValues(alpha: 0.5),
+            grid: cs.outlineVariant.withValues(alpha: 0.45),
             labelStyle:
                 tt.labelSmall?.copyWith(
                   color: cs.onSurfaceVariant,
@@ -690,9 +963,9 @@ class _EvolutionPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const leftGutter = 24.0;
-    const bottomGutter = 16.0;
-    const topPadding = 6.0;
+    const leftGutter = 25.0;
+    const bottomGutter = 18.0;
+    const topPadding = 8.0;
     final chartWidth = size.width - leftGutter;
     final chartHeight = size.height - bottomGutter - topPadding;
     if (chartWidth <= 0 || chartHeight <= 0 || labels.isEmpty) return;
@@ -720,6 +993,13 @@ class _EvolutionPainter extends CustomPainter {
       painter.paint(canvas, Offset(x, center.dy - painter.height / 2));
     }
 
+    final chartRect = Rect.fromLTWH(
+      leftGutter,
+      topPadding,
+      chartWidth,
+      chartHeight,
+    );
+
     final gridPaint = Paint()
       ..color = grid
       ..strokeWidth = 1;
@@ -729,26 +1009,75 @@ class _EvolutionPainter extends CustomPainter {
       drawText('${value.toInt()}', Offset(leftGutter / 2, y));
     }
 
+    canvas.save();
+    canvas.clipRect(chartRect.inflate(3));
+
     for (final item in series) {
-      final linePaint = Paint()
-        ..color = item.color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = item.strong ? 2.4 : 1.6
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
-      final dotPaint = Paint()..color = item.color;
-      Offset? previous;
+      final points = <Offset>[];
       for (var i = 0; i < item.values.length && i < labels.length; i++) {
         final value = item.values[i];
         if (value == null) continue;
-        final point = Offset(xFor(i), yFor(value));
-        if (previous != null) {
-          canvas.drawLine(previous, point, linePaint);
+        points.add(Offset(xFor(i), yFor(value)));
+      }
+      if (points.isEmpty) continue;
+
+      if (item.strong && points.length > 1) {
+        final area = Path()
+          ..moveTo(points.first.dx, yFor(0))
+          ..lineTo(points.first.dx, points.first.dy);
+        for (final point in points.skip(1)) {
+          area.lineTo(point.dx, point.dy);
         }
-        canvas.drawCircle(point, item.strong ? 3.2 : 2.3, dotPaint);
-        previous = point;
+        area
+          ..lineTo(points.last.dx, yFor(0))
+          ..close();
+        canvas.drawPath(
+          area,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                item.color.withValues(alpha: 0.2),
+                item.color.withValues(alpha: 0.01),
+              ],
+            ).createShader(chartRect),
+        );
+      }
+
+      final linePaint = Paint()
+        ..color = item.color.withValues(alpha: item.strong ? 1 : 0.68)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = item.strong ? 2.5 : 1.4
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+      final dotPaint = Paint()..color = item.color;
+
+      final path = Path();
+      for (var i = 0; i < points.length; i++) {
+        if (i == 0) {
+          path.moveTo(points[i].dx, points[i].dy);
+        } else {
+          path.lineTo(points[i].dx, points[i].dy);
+        }
+      }
+      canvas.drawPath(path, linePaint);
+
+      for (final point in points) {
+        canvas.drawCircle(point, item.strong ? 2.7 : 1.9, dotPaint);
+      }
+      if (item.strong) {
+        final last = points.last;
+        canvas.drawCircle(
+          last,
+          6.5,
+          Paint()..color = item.color.withValues(alpha: 0.14),
+        );
+        canvas.drawCircle(last, 3.4, dotPaint);
       }
     }
+
+    canvas.restore();
 
     final labelY = size.height - bottomGutter / 2;
     drawText(labels.first, Offset(xFor(0), labelY));

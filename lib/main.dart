@@ -144,6 +144,7 @@ class _PrepaHubAppState extends State<PrepaHubApp> {
       chipTheme: ChipThemeData(
         backgroundColor: colors.surfaceContainerHighest,
         selectedColor: colors.primaryContainer,
+        secondarySelectedColor: colors.primaryContainer,
         disabledColor: colors.surfaceContainerHighest.withValues(alpha: 0.4),
         labelStyle: text.labelMedium?.copyWith(fontWeight: FontWeight.w600),
         secondaryLabelStyle: text.labelMedium?.copyWith(
