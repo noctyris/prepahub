@@ -32,10 +32,10 @@ PrépaHub se connecte au portail PRÉPA+ de ton lycée et transforme son interfa
 ### Notes
 
 - Connexion au portail PRÉPA+ de ton lycée, avec une URL personnalisable.
-- Notes affichées semaine par semaine : matière, note, professeur, rang, moyenne de classe et écart type.
+- Notes affichées semaine par semaine, avec une fiche par note pour le rang, la moyenne de classe, l’écart type et la distribution.
 - Regroupement des TD, TP et cours sous une même matière.
 - Moyenne pondérée avec coefficients par matière, simulateur de note cible et évolution par matière.
-- Histogramme des notes avec, en option, une courbe normale basée sur les moyennes et écarts types de classe, et la tranche contenant ta moyenne mise en évidence.
+- Histogramme des notes et évolution par semaine, avec une courbe normale optionnelle par note basée sur la moyenne et l’écart type de sa classe.
 - Tri des notes par temps, note, rang ou matière, en ordre croissant ou décroissant.
 - Ajout local d'une note en attendant sa publication sur le portail.
 
