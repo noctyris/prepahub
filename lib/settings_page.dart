@@ -458,18 +458,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _openNavigation,
                 ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  secondary: const Icon(Icons.highlight_alt),
-                  title: const Text("Mettre en évidence l'onglet d'ouverture"),
-                  subtitle: const Text(
-                    'Affiche un point sur la page qui s’ouvre par défaut.',
-                  ),
-                  value: settings.highlightDefaultTab,
-                  onChanged: (value) => unawaited(
-                    _update(settings.copyWith(highlightDefaultTab: value)),
-                  ),
-                ),
               ],
             ),
           ),

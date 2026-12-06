@@ -61,10 +61,155 @@ class _PrepaHubAppState extends State<PrepaHubApp> {
             surfaceTint: Colors.transparent,
           )
         : scheme;
-    return ThemeData(
+    final base = ThemeData(
       colorScheme: colors,
       useMaterial3: true,
-      scaffoldBackgroundColor: amoled ? Colors.black : null,
+      scaffoldBackgroundColor: amoled
+          ? Colors.black
+          : colors.surfaceContainerLowest,
+    );
+    final text = base.textTheme;
+    return base.copyWith(
+      textTheme: text.copyWith(
+        displaySmall: text.displaySmall?.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: -1.2,
+        ),
+        headlineMedium: text.headlineMedium?.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.8,
+        ),
+        titleLarge: text.titleLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.3,
+        ),
+        titleMedium: text.titleMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.1,
+        ),
+        titleSmall: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        labelLarge: text.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+        labelMedium: text.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: text.titleLarge?.copyWith(
+          color: colors.onSurface,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        color: colors.surfaceContainerLow,
+        surfaceTintColor: Colors.transparent,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(
+            color: colors.outlineVariant.withValues(alpha: 0.55),
+          ),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        height: 68,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        indicatorColor: colors.primaryContainer,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return text.labelSmall?.copyWith(
+            color: selected ? colors.onSurface : colors.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            size: 23,
+            color: selected
+                ? colors.onPrimaryContainer
+                : colors.onSurfaceVariant,
+          );
+        }),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: colors.surfaceContainerHighest,
+        selectedColor: colors.primaryContainer,
+        disabledColor: colors.surfaceContainerHighest.withValues(alpha: 0.4),
+        labelStyle: text.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+        secondaryLabelStyle: text.labelMedium?.copyWith(
+          color: colors.onPrimaryContainer,
+          fontWeight: FontWeight.w600,
+        ),
+        side: BorderSide.none,
+        shape: const StadiumBorder(),
+        showCheckmark: false,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      ),
+      dividerTheme: DividerThemeData(
+        color: colors.outlineVariant.withValues(alpha: 0.6),
+        thickness: 1,
+        space: 1,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: colors.surfaceContainerHighest.withValues(alpha: 0.5),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: colors.primary, width: 1.5),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: colors.surfaceContainerHigh,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: colors.surfaceContainerLow,
+        modalBackgroundColor: colors.surfaceContainerLow,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: colors.inverseSurface,
+        contentTextStyle: text.bodyMedium?.copyWith(
+          color: colors.onInverseSurface,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
     );
   }
 
@@ -295,44 +440,53 @@ class _RootPageState extends State<RootPage> with WidgetsBindingObserver {
       selectedIndex = settings.navMenu.contains(_current) ? bar.length : 0;
     }
 
-    Widget destinationIcon(Widget icon, {required bool isDefault}) {
-      if (!isDefault || !settings.highlightDefaultTab) return icon;
-      return Badge(
-        smallSize: 6,
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        child: Tooltip(message: 'Onglet par défaut', child: icon),
-      );
-    }
-
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      bottomNavigationBar: NavigationBar(
-        onDestinationSelected: (int index) {
-          if (index >= bar.length) {
-            unawaited(_openMenu());
-            return;
-          }
-          setState(() => _current = bar[index]);
-        },
-        selectedIndex: selectedIndex,
-        destinations: [
-          for (final section in bar)
-            NavigationDestination(
-              selectedIcon: Icon(section.selectedIcon),
-              icon: destinationIcon(
-                Icon(section.icon),
-                isDefault: section == settings.startSection,
-              ),
-              label: section.label,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerHigh.withValues(alpha: 0.96),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(
+              color: cs.outlineVariant.withValues(alpha: 0.55),
             ),
-          if (settings.navMenu.isNotEmpty)
-            NavigationDestination(
-              icon: destinationIcon(
-                const Icon(Icons.menu),
-                isDefault: settings.navMenu.contains(settings.startSection),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
               ),
-              label: 'Menu',
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: NavigationBar(
+              onDestinationSelected: (int index) {
+                if (index >= bar.length) {
+                  unawaited(_openMenu());
+                  return;
+                }
+                setState(() => _current = bar[index]);
+              },
+              selectedIndex: selectedIndex,
+              destinations: [
+                for (final section in bar)
+                  NavigationDestination(
+                    selectedIcon: Icon(section.selectedIcon),
+                    icon: Icon(section.icon),
+                    label: section.label,
+                  ),
+                if (settings.navMenu.isNotEmpty)
+                  const NavigationDestination(
+                    icon: Icon(Icons.menu),
+                    label: 'Menu',
+                  ),
+              ],
             ),
-        ],
+          ),
+        ),
       ),
       body: switch (_current) {
         AppSection.today => TodayPage(onOpenSection: _openSection),
