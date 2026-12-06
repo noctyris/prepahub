@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -59,6 +58,32 @@ int? gradeBucket(double? value) {
   if (bucket < 0) bucket = 0;
   if (bucket > 4) bucket = 4;
   return bucket;
+}
+
+/// Position d'une note dans la distribution de sa classe, à partir des
+/// informations fournies par le portail pour cette note uniquement.
+({double moyenne, double ecartType, double ecart, double z})? noteNormalStats(
+  Note note,
+) {
+  final value = note.note;
+  final moyenne = note.moyenne;
+  final ecartType = note.ecartType;
+  if (value == null ||
+      moyenne == null ||
+      ecartType == null ||
+      !value.isFinite ||
+      !moyenne.isFinite ||
+      !ecartType.isFinite ||
+      ecartType <= 0) {
+    return null;
+  }
+  final ecart = value - moyenne;
+  return (
+    moyenne: moyenne,
+    ecartType: ecartType,
+    ecart: ecart,
+    z: ecart / ecartType,
+  );
 }
 
 /// Agrège les notes du portail, les notes locales et les semaines pour les
@@ -142,31 +167,6 @@ class NotesAnalytics {
       counts[gradeBucket(note.note)!]++;
     }
     return counts;
-  }
-
-  /// Moyenne et écart type de la distribution de classe, calculés à partir
-  /// des informations fournies par le portail pour les notes affichées.
-  ({double moyenne, double ecartType})? normalDistribution({String? subject}) {
-    final notes = [
-      for (final note in notesFor(subject))
-        if (note.moyenne != null &&
-            note.ecartType != null &&
-            note.ecartType! > 0)
-          note,
-    ];
-    if (notes.isEmpty) return null;
-    final moyenne =
-        notes.map((note) => note.moyenne!).reduce((a, b) => a + b) /
-        notes.length;
-    var variance = 0.0;
-    for (final note in notes) {
-      final ecart = note.moyenne! - moyenne;
-      variance += note.ecartType! * note.ecartType! + ecart * ecart;
-    }
-    variance /= notes.length;
-    final ecartType = math.sqrt(variance);
-    if (!ecartType.isFinite || ecartType <= 0) return null;
-    return (moyenne: moyenne, ecartType: ecartType);
   }
 
   ({double sum, double weight}) _weightedTotals(

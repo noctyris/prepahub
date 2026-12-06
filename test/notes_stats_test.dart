@@ -42,23 +42,24 @@ void main() {
     expect(analytics.simpleAverage(), closeTo(13, 0.001));
   });
 
-  test('calcule une distribution normale à partir des moyennes de classe', () {
-    final analytics = NotesAnalytics([
-      Semaine(
-        debut: '',
-        fin: '',
-        notes: [
-          _note('Maths', 14, moyenne: 10, ecartType: 2),
-          _note('Physique', 16, moyenne: 14, ecartType: 2),
-        ],
-      ),
-    ]);
+  test('calcule la position normale d’une note dans sa classe', () {
+    final stats = noteNormalStats(
+      _note('Maths', 15, moyenne: 12.67, ecartType: 1.62),
+    );
 
-    final normal = analytics.normalDistribution();
+    expect(stats, isNotNull);
+    expect(stats!.moyenne, closeTo(12.67, 0.001));
+    expect(stats.ecartType, closeTo(1.62, 0.001));
+    expect(stats.ecart, closeTo(2.33, 0.001));
+    expect(stats.z, closeTo(1.4383, 0.001));
+  });
 
-    expect(normal, isNotNull);
-    expect(normal!.moyenne, closeTo(12, 0.001));
-    expect(normal.ecartType, closeTo(2.8284, 0.001));
+  test('ignore une note sans écart type exploitable', () {
+    expect(
+      noteNormalStats(_note('Maths', 15, moyenne: 12.67, ecartType: 0)),
+      isNull,
+    );
+    expect(noteNormalStats(_note('Maths', 15, moyenne: 12.67)), isNull);
   });
 
   test('trouve la tranche d’une moyenne', () {

@@ -7,10 +7,12 @@ import 'api/client.dart';
 import 'api/parse.dart';
 import 'devoirs_notifications.dart';
 import 'edt.dart';
+import 'grade_detail.dart';
 import 'login.dart';
 import 'notes_overview.dart';
 import 'notes_sort.dart';
 import 'notes_store.dart';
+import 'subject_colors.dart';
 import 'subjects.dart';
 
 String _fmt(double? v) {
@@ -38,6 +40,15 @@ double? _weekAverage(Semaine semaine) {
 Color _noteColor(Note note, ColorScheme cs) {
   if (note.note == null || note.moyenne == null) return cs.onSurface;
   return note.note! >= note.moyenne! ? cs.primary : cs.error;
+}
+
+Color _subjectAccent(
+  String matiere,
+  Map<String, int> subjectSeeds,
+  ColorScheme cs,
+) {
+  final seed = subjectSeeds[canonicalSubject(matiere)];
+  return seed == null ? cs.primary : subjectPalette(seed, cs.brightness).accent;
 }
 
 class NotesPage extends StatefulWidget {
@@ -453,6 +464,8 @@ class _NotesPageState extends State<NotesPage> {
                 key: ValueKey(i),
                 semaine: semaines[i],
                 expanded: i == expandedIndex,
+                showNormalDistribution: widget.showNormalDistribution,
+                subjectSeeds: _subjectSeeds,
               ),
             ),
           ),
@@ -485,6 +498,8 @@ class _NotesPageState extends State<NotesPage> {
               itemBuilder: (context, i) => _SemaineSection(
                 semaine: semaines[i],
                 showDivider: i < semaines.length - 1,
+                showNormalDistribution: widget.showNormalDistribution,
+                subjectSeeds: _subjectSeeds,
               ),
             ),
           ),
@@ -497,6 +512,8 @@ class _NotesPageState extends State<NotesPage> {
               child: _WeekDrawerLayout(
                 semaines: semaines,
                 latestFirst: newestAtTop,
+                showNormalDistribution: widget.showNormalDistribution,
+                subjectSeeds: _subjectSeeds,
               ),
             ),
           ),
@@ -543,7 +560,14 @@ class _NotesPageState extends State<NotesPage> {
                       : ListView(
                           children: [
                             for (final note in semaine.notes)
-                              _NoteTile(note: note),
+                              _NoteTile(
+                                note: note,
+                                showNormalDistribution:
+                                    widget.showNormalDistribution,
+                                subjectSeeds: _subjectSeeds,
+                                weekLabel: _weekTitle(semaine),
+                                weekDates: _weekDates(semaine),
+                              ),
                           ],
                         ),
                 ),
@@ -606,7 +630,6 @@ class _NotesPageState extends State<NotesPage> {
                       semaines: weeks,
                       extraNotes: _localNotes,
                       subjectSeeds: _subjectSeeds,
-                      showNormalDistribution: widget.showNormalDistribution,
                     ),
                   ),
                 ),
@@ -616,6 +639,7 @@ class _NotesPageState extends State<NotesPage> {
                   sliver: SliverToBoxAdapter(
                     child: _LocalNotesCard(
                       notes: localNotes,
+                      showNormalDistribution: widget.showNormalDistribution,
                       onDelete: (note) => unawaited(_deleteLocalNote(note)),
                     ),
                   ),
@@ -689,9 +713,14 @@ class _OfflineBanner extends StatelessWidget {
 
 class _LocalNotesCard extends StatelessWidget {
   final List<Note> notes;
+  final bool showNormalDistribution;
   final void Function(Note) onDelete;
 
-  const _LocalNotesCard({required this.notes, required this.onDelete});
+  const _LocalNotesCard({
+    required this.notes,
+    required this.onDelete,
+    this.showNormalDistribution = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -744,6 +773,13 @@ class _LocalNotesCard extends StatelessWidget {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
+                onTap: () => showGradeDetail(
+                  context,
+                  note: note,
+                  showNormalDistribution: showNormalDistribution,
+                  weekLabel: 'Note locale',
+                  accent: cs.tertiary,
+                ),
                 title: Text(note.matiere),
                 subtitle: note.professeur.isEmpty
                     ? null
@@ -1133,10 +1169,15 @@ class _ErrorView extends StatelessWidget {
 class _SemaineCard extends StatelessWidget {
   final Semaine semaine;
   final bool expanded;
+  final bool showNormalDistribution;
+  final Map<String, int> subjectSeeds;
+
   const _SemaineCard({
     super.key,
     required this.semaine,
     required this.expanded,
+    this.showNormalDistribution = true,
+    this.subjectSeeds = const {},
   });
 
   @override
@@ -1168,7 +1209,14 @@ class _SemaineCard extends StatelessWidget {
               ),
             )
           else
-            for (final note in semaine.notes) _NoteTile(note: note),
+            for (final note in semaine.notes)
+              _NoteTile(
+                note: note,
+                showNormalDistribution: showNormalDistribution,
+                subjectSeeds: subjectSeeds,
+                weekLabel: _weekTitle(semaine),
+                weekDates: _weekDates(semaine),
+              ),
         ],
       ),
     );
@@ -1177,12 +1225,27 @@ class _SemaineCard extends StatelessWidget {
 
 class _NoteTile extends StatelessWidget {
   final Note note;
-  const _NoteTile({required this.note});
+  final bool showNormalDistribution;
+  final Map<String, int> subjectSeeds;
+  final String? weekLabel;
+  final String? weekDates;
+
+  const _NoteTile({
+    required this.note,
+    this.showNormalDistribution = true,
+    this.subjectSeeds = const {},
+    this.weekLabel,
+    this.weekDates,
+  });
 
   @override
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
+    final accent = _subjectAccent(note.matiere, subjectSeeds, cs);
+    final initial = note.matiere.trim().isEmpty
+        ? '?'
+        : note.matiere.trim().substring(0, 1).toUpperCase();
 
     Color bg = cs.secondaryContainer;
     Color fg = cs.onSecondaryContainer;
@@ -1205,52 +1268,121 @@ class _NoteTile extends StatelessWidget {
     ];
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: cs.surfaceContainerHighest.withValues(alpha: 0.38),
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => showGradeDetail(
+            context,
+            note: note,
+            showNormalDistribution: showNormalDistribution,
+            weekLabel: weekLabel,
+            weekDates: weekDates,
+            accent: accent,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(note.matiere, style: tt.titleSmall),
-                if (note.professeur.isNotEmpty)
-                  Text(
-                    note.professeur,
-                    style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                if (chips.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
+                  child: Text(
+                    initial,
+                    style: tt.titleSmall?.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (final c in chips)
-                        Chip(
-                          label: Text(c),
-                          visualDensity: VisualDensity.compact,
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
+                      Text(note.matiere, style: tt.titleSmall),
+                      if (note.professeur.isNotEmpty)
+                        Text(
+                          note.professeur,
+                          style: tt.bodySmall?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
                         ),
+                      if (chips.isNotEmpty) ...[
+                        const SizedBox(height: 7),
+                        Wrap(
+                          spacing: 5,
+                          runSpacing: 4,
+                          children: [
+                            for (final c in chips) _InfoPill(label: c),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
-                ],
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _fmt(note.note),
+                        style: tt.titleMedium?.copyWith(
+                          color: fg,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(width: 1),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: fg.withValues(alpha: 0.7),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(
-              _fmt(note.note),
-              style: tt.titleLarge?.copyWith(color: fg),
-            ),
-          ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoPill extends StatelessWidget {
+  final String label;
+
+  const _InfoPill({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLowest.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.45)),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w500),
       ),
     );
   }
@@ -1372,8 +1504,15 @@ class _SemaineGridCard extends StatelessWidget {
 class _SemaineSection extends StatelessWidget {
   final Semaine semaine;
   final bool showDivider;
+  final bool showNormalDistribution;
+  final Map<String, int> subjectSeeds;
 
-  const _SemaineSection({required this.semaine, required this.showDivider});
+  const _SemaineSection({
+    required this.semaine,
+    required this.showDivider,
+    this.showNormalDistribution = true,
+    this.subjectSeeds = const {},
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1422,7 +1561,14 @@ class _SemaineSection extends StatelessWidget {
             ),
           )
         else
-          for (final note in semaine.notes) _NoteTile(note: note),
+          for (final note in semaine.notes)
+            _NoteTile(
+              note: note,
+              showNormalDistribution: showNormalDistribution,
+              subjectSeeds: subjectSeeds,
+              weekLabel: _weekTitle(semaine),
+              weekDates: _weekDates(semaine),
+            ),
         if (showDivider) const Divider(height: 24),
       ],
     );
@@ -1432,8 +1578,15 @@ class _SemaineSection extends StatelessWidget {
 class _WeekDrawerLayout extends StatefulWidget {
   final List<Semaine> semaines;
   final bool latestFirst;
+  final bool showNormalDistribution;
+  final Map<String, int> subjectSeeds;
 
-  const _WeekDrawerLayout({required this.semaines, this.latestFirst = false});
+  const _WeekDrawerLayout({
+    required this.semaines,
+    this.latestFirst = false,
+    this.showNormalDistribution = true,
+    this.subjectSeeds = const {},
+  });
 
   @override
   State<_WeekDrawerLayout> createState() => _WeekDrawerLayoutState();
@@ -1529,7 +1682,14 @@ class _WeekDrawerLayoutState extends State<_WeekDrawerLayout> {
                       ),
                     )
                   else
-                    for (final note in semaine.notes) _NoteTile(note: note),
+                    for (final note in semaine.notes)
+                      _NoteTile(
+                        note: note,
+                        showNormalDistribution: widget.showNormalDistribution,
+                        subjectSeeds: widget.subjectSeeds,
+                        weekLabel: _weekTitle(semaine),
+                        weekDates: _weekDates(semaine),
+                      ),
                 ],
               ),
             ),

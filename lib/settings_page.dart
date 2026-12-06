@@ -402,8 +402,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   secondary: const Icon(Icons.analytics_outlined),
                   title: const Text('Distribution normale'),
                   subtitle: const Text(
-                    'Superpose la courbe de la classe et met en évidence ta '
-                    'moyenne.',
+                    'Affiche la courbe de la classe dans le détail de chaque '
+                    'note.',
                   ),
                   value: settings.showNormalDistribution,
                   onChanged: (value) => unawaited(
