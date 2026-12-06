@@ -726,7 +726,7 @@ class _LocalNotesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    return Card.filled(
+    return Card(
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
@@ -1186,19 +1186,52 @@ class _SemaineCard extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final n = semaine.notes.length;
     final dates = _weekDates(semaine);
-    return Card.filled(
+    final average = _weekAverage(semaine);
+    return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
         shape: const Border(),
         collapsedShape: const Border(),
+        tilePadding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
         initiallyExpanded: expanded,
+        leading: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: cs.primaryContainer,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'S${semaine.numero ?? '?'}',
+                style: tt.labelSmall?.copyWith(
+                  color: cs.onPrimaryContainer,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                '$n',
+                style: tt.labelSmall?.copyWith(
+                  color: cs.onPrimaryContainer.withValues(alpha: 0.7),
+                  fontSize: 9,
+                ),
+              ),
+            ],
+          ),
+        ),
         title: Text(_weekTitle(semaine), style: tt.titleMedium),
         subtitle: Text(
-          '$dates · $n note${n > 1 ? 's' : ''}',
+          [
+            dates,
+            '$n note${n > 1 ? 's' : ''}',
+            if (average != null) 'Moy. ${_fmt(average)}',
+          ].join(' · '),
           style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
         ),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         children: [
           if (semaine.notes.isEmpty)
             Padding(
@@ -1404,7 +1437,7 @@ class _SemaineGridCard extends StatelessWidget {
         if (note.note != null) note,
     ];
 
-    return Card.filled(
+    return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1641,7 +1674,7 @@ class _WeekDrawerLayoutState extends State<_WeekDrawerLayout> {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Card.filled(
+          child: Card(
             margin: EdgeInsets.zero,
             clipBehavior: Clip.antiAlias,
             child: Padding(
