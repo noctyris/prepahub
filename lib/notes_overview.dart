@@ -18,12 +18,14 @@ class NotesOverview extends StatefulWidget {
   final List<Semaine> semaines;
   final List<Note> extraNotes;
   final Map<String, int> subjectSeeds;
+  final int histogramStep;
 
   const NotesOverview({
     super.key,
     required this.semaines,
     this.extraNotes = const [],
     this.subjectSeeds = const {},
+    this.histogramStep = 4,
   });
 
   @override
@@ -95,6 +97,7 @@ class _NotesOverviewState extends State<NotesOverview> {
         : _subjectColor(filtered, cs);
     final myBucket = gradeBucket(
       filtered == null ? weighted : analytics.simpleAverage(subject: filtered),
+      step: widget.histogramStep,
     );
 
     final series = <_ChartSeries>[
@@ -122,7 +125,7 @@ class _NotesOverviewState extends State<NotesOverview> {
     ];
 
     final noteCount = analytics
-        .distribution(subject: filtered)
+        .distribution(subject: filtered, step: widget.histogramStep)
         .fold(0, (total, count) => total + count);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,7 +322,8 @@ class _NotesOverviewState extends State<NotesOverview> {
                 accent: subjectColor,
                 title: 'Répartition',
                 subtitle: filtered == null
-                    ? 'Tes notes par tranche de 4 points'
+                    ? 'Tes notes par tranche de ${widget.histogramStep} '
+                          'point${widget.histogramStep > 1 ? 's' : ''}'
                     : 'Tes notes en $filtered',
                 trailing: _CountPill(
                   label: '$noteCount note${noteCount > 1 ? 's' : ''}',
@@ -327,7 +331,11 @@ class _NotesOverviewState extends State<NotesOverview> {
               ),
               const SizedBox(height: 18),
               _DistributionChart(
-                counts: analytics.distribution(subject: filtered),
+                counts: analytics.distribution(
+                  subject: filtered,
+                  step: widget.histogramStep,
+                ),
+                step: widget.histogramStep,
                 color: subjectColor,
                 highlightBucket: myBucket,
               ),
@@ -799,15 +807,15 @@ class _SimulatorDialogState extends State<_SimulatorDialog> {
 class _DistributionChart extends StatelessWidget {
   final List<int> counts;
   final Color color;
+  final int step;
   final int? highlightBucket;
 
   const _DistributionChart({
     required this.counts,
     required this.color,
+    required this.step,
     this.highlightBucket,
   });
-
-  static const _labels = ['0–4', '4–8', '8–12', '12–16', '16–20'];
 
   @override
   Widget build(BuildContext context) {
@@ -818,72 +826,119 @@ class _DistributionChart extends StatelessWidget {
       if (count > maxCount) maxCount = count;
     }
     final highlight = highlightBucket;
+    // Au-delà de six tranches, les libellés de plage deviennent trop étroits :
+    // on n'affiche plus que quelques bornes sur l'axe.
+    final manyBuckets = counts.length > 6;
+    final labelEvery = manyBuckets ? (counts.length / 5).ceil() : 1;
+    final boundaries = <int>[
+      for (var i = 0; i <= counts.length; i += labelEvery) i,
+      if (counts.length % labelEvery != 0) counts.length,
+    ];
 
     return SizedBox(
-      height: 116,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      height: manyBuckets ? 125 : 116,
+      child: Column(
         children: [
-          for (var i = 0; i < counts.length; i++)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Text(
-                      '${counts[i]}',
-                      style: tt.labelSmall?.copyWith(
-                        color: highlight == i
-                            ? cs.primary
-                            : cs.onSurfaceVariant,
-                        fontWeight: highlight == i ? FontWeight.w800 : null,
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < counts.length; i++)
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: manyBuckets ? 1.5 : 4,
                       ),
-                    ),
-                    const SizedBox(height: 5),
-                    Container(
-                      height: 72,
-                      width: double.infinity,
-                      alignment: Alignment.bottomCenter,
-                      decoration: BoxDecoration(
-                        color: cs.surfaceContainerHighest.withValues(
-                          alpha: 0.3,
-                        ),
-                        borderRadius: BorderRadius.circular(10),
-                        border: highlight == i
-                            ? Border.all(color: color.withValues(alpha: 0.45))
-                            : null,
-                      ),
-                      child: FractionallySizedBox(
-                        heightFactor: counts[i] == 0 || maxCount == 0
-                            ? 0
-                            : 0.08 + 0.92 * counts[i] / maxCount,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [color, color.withValues(alpha: 0.55)],
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            '${counts[i]}',
+                            style: tt.labelSmall?.copyWith(
+                              color: highlight == i
+                                  ? cs.primary
+                                  : cs.onSurfaceVariant,
+                              fontWeight: highlight == i
+                                  ? FontWeight.w800
+                                  : null,
                             ),
-                            borderRadius: BorderRadius.circular(8),
                           ),
+                          const SizedBox(height: 5),
+                          Container(
+                            height: 72,
+                            width: double.infinity,
+                            alignment: Alignment.bottomCenter,
+                            decoration: BoxDecoration(
+                              color: cs.surfaceContainerHighest.withValues(
+                                alpha: 0.3,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                              border: highlight == i
+                                  ? Border.all(
+                                      color: color.withValues(alpha: 0.45),
+                                    )
+                                  : null,
+                            ),
+                            child: FractionallySizedBox(
+                              heightFactor: counts[i] == 0 || maxCount == 0
+                                  ? 0
+                                  : 0.08 + 0.92 * counts[i] / maxCount,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      color,
+                                      color.withValues(alpha: 0.55),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (!manyBuckets) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              '${i * step}–${(i + 1) * step}',
+                              style: tt.labelSmall?.copyWith(
+                                color: highlight == i
+                                    ? cs.primary
+                                    : cs.onSurfaceVariant,
+                                fontSize: 9,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (manyBuckets) ...[
+            const SizedBox(height: 5),
+            SizedBox(
+              height: 12,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (final boundary in boundaries)
+                    Align(
+                      alignment: Alignment(boundary / counts.length * 2 - 1, 0),
+                      child: Text(
+                        '${boundary * step}',
+                        style: tt.labelSmall?.copyWith(
+                          color: cs.onSurfaceVariant,
+                          fontSize: 9,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _labels[i],
-                      style: tt.labelSmall?.copyWith(
-                        color: highlight == i
-                            ? cs.primary
-                            : cs.onSurfaceVariant,
-                        fontSize: 9,
-                      ),
-                    ),
-                  ],
-                ),
+                ],
               ),
             ),
+          ],
         ],
       ),
     );

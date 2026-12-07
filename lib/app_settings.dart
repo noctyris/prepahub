@@ -108,6 +108,27 @@ extension NotesSortDirectionInfo on NotesSortDirection {
   };
 }
 
+enum HistogramStep { one, two, four, five }
+
+extension HistogramStepInfo on HistogramStep {
+  /// Largeur de chaque tranche, en points.
+  int get points => switch (this) {
+    HistogramStep.one => 1,
+    HistogramStep.two => 2,
+    HistogramStep.four => 4,
+    HistogramStep.five => 5,
+  };
+
+  String get label => points == 1 ? '1 point' : '$points points';
+
+  String get description => switch (this) {
+    HistogramStep.one => 'Vingt barres, une par note.',
+    HistogramStep.two => 'Dix barres de 2 points.',
+    HistogramStep.four => 'Cinq barres de 4 points.',
+    HistogramStep.five => 'Quatre barres de 5 points.',
+  };
+}
+
 class AppSettings {
   final ThemeMode themeMode;
   final bool dynamicColor;
@@ -116,6 +137,7 @@ class AppSettings {
   final NotesSort notesSort;
   final NotesSortDirection notesSortDirection;
   final bool showNormalDistribution;
+  final HistogramStep histogramStep;
   final bool notifyNewGrades;
   final bool autoRefresh;
   final bool appLock;
@@ -131,6 +153,7 @@ class AppSettings {
     this.notesSort = NotesSort.time,
     this.notesSortDirection = NotesSortDirection.ascending,
     this.showNormalDistribution = true,
+    this.histogramStep = HistogramStep.four,
     this.notifyNewGrades = true,
     this.autoRefresh = true,
     this.appLock = false,
@@ -167,6 +190,7 @@ class AppSettings {
     NotesSort? notesSort,
     NotesSortDirection? notesSortDirection,
     bool? showNormalDistribution,
+    HistogramStep? histogramStep,
     bool? notifyNewGrades,
     bool? autoRefresh,
     bool? appLock,
@@ -182,6 +206,7 @@ class AppSettings {
     notesSortDirection: notesSortDirection ?? this.notesSortDirection,
     showNormalDistribution:
         showNormalDistribution ?? this.showNormalDistribution,
+    histogramStep: histogramStep ?? this.histogramStep,
     notifyNewGrades: notifyNewGrades ?? this.notifyNewGrades,
     autoRefresh: autoRefresh ?? this.autoRefresh,
     appLock: appLock ?? this.appLock,
@@ -224,6 +249,7 @@ class AppSettings {
       notesSort: notesSort,
       notesSortDirection: notesSortDirection,
       showNormalDistribution: showNormalDistribution,
+      histogramStep: histogramStep,
       notifyNewGrades: notifyNewGrades,
       autoRefresh: autoRefresh,
       appLock: appLock,
@@ -242,6 +268,7 @@ class AppSettingsStore {
   static const _notesSortKey = 'app_notes_sort';
   static const _notesSortDirectionKey = 'app_notes_sort_direction';
   static const _showNormalDistributionKey = 'app_notes_normal_distribution';
+  static const _histogramStepKey = 'app_notes_histogram_step';
   static const _notifyNewGradesKey = 'app_notify_new_grades';
   static const _autoRefreshKey = 'app_auto_refresh';
   static const _appLockKey = 'app_lock';
@@ -281,6 +308,7 @@ class AppSettingsStore {
         showNormalDistribution:
             prefs.getBool(_showNormalDistributionKey) ??
             AppSettings.defaults.showNormalDistribution,
+        histogramStep: _histogramStepFrom(prefs.getString(_histogramStepKey)),
         notifyNewGrades:
             prefs.getBool(_notifyNewGradesKey) ??
             AppSettings.defaults.notifyNewGrades,
@@ -313,6 +341,7 @@ class AppSettingsStore {
       _showNormalDistributionKey,
       settings.showNormalDistribution,
     );
+    await prefs.setString(_histogramStepKey, settings.histogramStep.name);
     await prefs.setBool(_notifyNewGradesKey, settings.notifyNewGrades);
     await prefs.setBool(_autoRefreshKey, settings.autoRefresh);
     await prefs.setBool(_appLockKey, settings.appLock);
@@ -353,6 +382,13 @@ class AppSettingsStore {
       if (sort.name == value) return sort;
     }
     return AppSettings.defaults.notesSort;
+  }
+
+  static HistogramStep _histogramStepFrom(String? value) {
+    for (final step in HistogramStep.values) {
+      if (step.name == value) return step;
+    }
+    return AppSettings.defaults.histogramStep;
   }
 
   static NotesSortDirection _notesSortDirectionFrom(String? value) {

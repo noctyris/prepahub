@@ -51,12 +51,13 @@ class WeekNotes {
   const WeekNotes(this.label, this.notes);
 }
 
-/// Tranche de 4 points contenant [value], ou `null` si la valeur manque.
-int? gradeBucket(double? value) {
-  if (value == null || !value.isFinite) return null;
-  var bucket = (value / 4).floor();
+/// Tranche de [step] points contenant [value], ou `null` si la valeur manque.
+int? gradeBucket(double? value, {int step = 4}) {
+  if (value == null || !value.isFinite || step <= 0) return null;
+  final count = (20 / step).ceil();
+  var bucket = (value / step).floor();
   if (bucket < 0) bucket = 0;
-  if (bucket > 4) bucket = 4;
+  if (bucket >= count) bucket = count - 1;
   return bucket;
 }
 
@@ -160,11 +161,12 @@ class NotesAnalytics {
 
   double? simpleAverage({String? subject}) => _average(notesFor(subject));
 
-  /// Cinq tranches de 4 points : 0–4, 4–8, 8–12, 12–16, 16–20.
-  List<int> distribution({String? subject}) {
-    final counts = List<int>.filled(5, 0);
+  /// Répartition par tranches de [step] points, de 0 à 20.
+  List<int> distribution({String? subject, int step = 4}) {
+    final width = step <= 0 ? 4 : step;
+    final counts = List<int>.filled((20 / width).ceil(), 0);
     for (final note in notesFor(subject)) {
-      counts[gradeBucket(note.note)!]++;
+      counts[gradeBucket(note.note, step: width)!]++;
     }
     return counts;
   }

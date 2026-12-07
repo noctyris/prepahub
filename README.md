@@ -35,7 +35,7 @@ PrépaHub connects to your school's PRÉPA+ portal and turns its web interface i
 - Browse grades week by week, then open any grade for its rank, class average, standard deviation and class distribution.
 - Group TD, TP and lecture variants under the same subject.
 - Weighted average with per-subject coefficients, a target-grade simulator and per-subject trends.
-- Grade histogram and weekly trends, plus an optional per-grade normal curve based on that grade's class average and standard deviation.
+- Grade histogram with an adjustable step and weekly trends, plus an optional per-grade normal curve based on that grade's class average and standard deviation.
 - Sort grades by time, grade, rank or subject, in ascending or descending order.
 - Add grades and mock-exam (DS) results manually, with optional class average and standard deviation.
 

@@ -70,6 +70,24 @@ void main() {
     expect(gradeBucket(null), isNull);
   });
 
+  test('adapte les tranches à l’échelon choisi', () {
+    expect(gradeBucket(15, step: 1), 15);
+    expect(gradeBucket(15, step: 2), 7);
+    expect(gradeBucket(15, step: 5), 3);
+    expect(gradeBucket(20, step: 5), 3);
+
+    final analytics = NotesAnalytics([
+      Semaine(
+        debut: '',
+        fin: '',
+        notes: [_note('Maths', 15), _note('Physique', 11)],
+      ),
+    ]);
+
+    expect(analytics.distribution(), [0, 0, 1, 1, 0]);
+    expect(analytics.distribution(step: 2), [0, 0, 0, 0, 0, 1, 0, 1, 0, 0]);
+  });
+
   test('simule la note nécessaire dans une matière', () {
     final analytics = NotesAnalytics([
       Semaine(

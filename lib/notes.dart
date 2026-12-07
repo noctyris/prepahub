@@ -64,6 +64,7 @@ class NotesPage extends StatefulWidget {
   final NotesSort sort;
   final NotesSortDirection sortDirection;
   final bool showNormalDistribution;
+  final HistogramStep histogramStep;
   final bool notifyNewGrades;
 
   const NotesPage({
@@ -72,6 +73,7 @@ class NotesPage extends StatefulWidget {
     this.sort = NotesSort.time,
     this.sortDirection = NotesSortDirection.ascending,
     this.showNormalDistribution = true,
+    this.histogramStep = HistogramStep.four,
     this.notifyNewGrades = true,
   });
 
@@ -640,6 +642,7 @@ class _NotesPageState extends State<NotesPage> {
                       semaines: weeks,
                       extraNotes: _localNotes,
                       subjectSeeds: _subjectSeeds,
+                      histogramStep: widget.histogramStep.points,
                     ),
                   ),
                 ),

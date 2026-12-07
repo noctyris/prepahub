@@ -28,6 +28,32 @@ Semaine _week() => Semaine(
   ],
 );
 
+Future<void> _pumpOverview(WidgetTester tester, {int histogramStep = 4}) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3F51B5)),
+        useMaterial3: true,
+      ),
+      home: Scaffold(
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: NotesOverview(
+            semaines: [_week()],
+            histogramStep: histogramStep,
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -36,29 +62,18 @@ void main() {
   testWidgets('affiche les trois blocs de l’aperçu sans débordement', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3F51B5)),
-          useMaterial3: true,
-        ),
-        home: Scaffold(
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: NotesOverview(semaines: [_week()]),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await _pumpOverview(tester);
 
     expect(find.text('Moyenne pondérée'), findsOneWidget);
     expect(find.text('Répartition'), findsOneWidget);
     expect(find.text('Évolution'), findsOneWidget);
+    expect(find.text('Tes notes par tranche de 4 points'), findsOneWidget);
+  });
+
+  testWidgets('affiche un histogramme fin sans débordement', (tester) async {
+    await _pumpOverview(tester, histogramStep: 1);
+
+    expect(find.text('Répartition'), findsOneWidget);
+    expect(find.text('Tes notes par tranche de 1 point'), findsOneWidget);
   });
 }

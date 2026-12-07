@@ -496,6 +496,7 @@ class _RootPageState extends State<RootPage> with WidgetsBindingObserver {
           sort: settings.notesSort,
           sortDirection: settings.notesSortDirection,
           showNormalDistribution: settings.showNormalDistribution,
+          histogramStep: settings.histogramStep,
           notifyNewGrades: settings.notifyNewGrades,
         ),
         AppSection.planning => EDTPage(

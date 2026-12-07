@@ -225,6 +225,32 @@ class _SettingsPageState extends State<SettingsPage> {
     await _update(settings.copyWith(notesSortDirection: picked));
   }
 
+  Future<void> _chooseHistogramStep() async {
+    final settings = widget.settings;
+    final picked = await showDialog<HistogramStep>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Échelon de l’histogramme'),
+        children: [
+          for (final step in HistogramStep.values)
+            ListTile(
+              leading: const Icon(Icons.bar_chart_rounded),
+              title: Text(step.label),
+              subtitle: Text(step.description),
+              trailing: settings.histogramStep == step
+                  ? const Icon(Icons.check)
+                  : null,
+              onTap: () => Navigator.pop(ctx, step),
+            ),
+        ],
+      ),
+    );
+    if (picked == null || !mounted || picked == settings.histogramStep) {
+      return;
+    }
+    await _update(settings.copyWith(histogramStep: picked));
+  }
+
   Future<void> _chooseNotesLayout() async {
     final settings = widget.settings;
     final picked = await showDialog<NotesLayout>(
@@ -410,6 +436,17 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _chooseNotesLayout,
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.bar_chart_outlined),
+                  title: const Text('Échelon de l’histogramme'),
+                  subtitle: Text(
+                    'Tranches de ${settings.histogramStep.points} '
+                    'point${settings.histogramStep.points > 1 ? 's' : ''}',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _chooseHistogramStep,
                 ),
                 const Divider(height: 1),
                 SwitchListTile(

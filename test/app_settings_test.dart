@@ -20,6 +20,7 @@ void main() {
     expect(settings.notesSort, NotesSort.time);
     expect(settings.notesSortDirection, NotesSortDirection.ascending);
     expect(settings.showNormalDistribution, isTrue);
+    expect(settings.histogramStep, HistogramStep.four);
     expect(settings.notifyNewGrades, isTrue);
   });
 
@@ -32,6 +33,7 @@ void main() {
       notesSort: NotesSort.grade,
       notesSortDirection: NotesSortDirection.descending,
       showNormalDistribution: false,
+      histogramStep: HistogramStep.two,
       notifyNewGrades: false,
     );
 
@@ -45,6 +47,7 @@ void main() {
     expect(loaded.notesSort, NotesSort.grade);
     expect(loaded.notesSortDirection, NotesSortDirection.descending);
     expect(loaded.showNormalDistribution, isFalse);
+    expect(loaded.histogramStep, HistogramStep.two);
     expect(loaded.notifyNewGrades, isFalse);
   });
 }
