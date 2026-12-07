@@ -495,7 +495,7 @@ class NormalDistributionChart extends StatelessWidget {
     final z = standardDeviation > 0 ? (value - mean) / standardDeviation : 0.0;
     return Semantics(
       label:
-          'Distribution de la classe, moyenne ${_fmtNumber(mean)}, '
+          'Distribution de la classe sur 20, moyenne ${_fmtNumber(mean)}, '
           'écart type ${_fmtNumber(standardDeviation)}, note '
           '${_fmtNumber(value)}, soit ${_fmtSigned(z)} écart type.',
       child: SizedBox(
@@ -544,20 +544,26 @@ class _NormalDistributionPainter extends CustomPainter {
     final chartHeight = size.height - top - bottom;
     if (chartWidth <= 0 || chartHeight <= 0) return;
 
-    final z = (value - mean) / standardDeviation;
-    final domain = math.max(3.2, z.abs() + 0.7);
+    // L'axe reste calé sur la notation française : 0 à 20.
+    const minGrade = 0.0;
+    const maxGrade = 20.0;
+    final grade = value.isFinite ? value.clamp(minGrade, maxGrade) : mean;
+    final meanGrade = mean.clamp(minGrade, maxGrade);
 
-    double xForZ(double zValue) =>
-        left + chartWidth * (zValue + domain) / (2 * domain);
-    double yForZ(double zValue) =>
-        top + chartHeight * (1 - math.exp(-0.5 * zValue * zValue));
+    double xForGrade(double gradeValue) =>
+        left + chartWidth * (gradeValue - minGrade) / (maxGrade - minGrade);
+    double yForGrade(double gradeValue) {
+      final zValue = (gradeValue - mean) / standardDeviation;
+      return top + chartHeight * (1 - math.exp(-0.5 * zValue * zValue));
+    }
+
     final baseline = top + chartHeight;
 
-    Path curveTo(double end) {
+    Path curveTo(double endGrade) {
       final path = Path();
-      for (var i = 0; i <= 120; i++) {
-        final pointZ = -domain + (end + domain) * i / 120;
-        final point = Offset(xForZ(pointZ), yForZ(pointZ));
+      for (var i = 0; i <= 160; i++) {
+        final pointGrade = minGrade + (endGrade - minGrade) * i / 160;
+        final point = Offset(xForGrade(pointGrade), yForGrade(pointGrade));
         if (i == 0) {
           path.moveTo(point.dx, point.dy);
         } else {
@@ -570,13 +576,12 @@ class _NormalDistributionPainter extends CustomPainter {
     final gridPaint = Paint()
       ..color = gridColor.withValues(alpha: 0.25)
       ..strokeWidth = 1;
-    for (var tick = -3; tick <= 3; tick++) {
-      if (tick == 0) continue;
-      final x = xForZ(tick.toDouble());
+    for (var tick = 0; tick <= 20; tick += 5) {
+      final x = xForGrade(tick.toDouble());
       canvas.drawLine(Offset(x, top), Offset(x, baseline), gridPaint);
     }
 
-    final meanX = xForZ(0);
+    final meanX = xForGrade(meanGrade);
     canvas.drawLine(
       Offset(meanX, top),
       Offset(meanX, baseline),
@@ -585,10 +590,10 @@ class _NormalDistributionPainter extends CustomPainter {
         ..strokeWidth = 1,
     );
 
-    final fullCurve = curveTo(domain);
+    final fullCurve = curveTo(maxGrade);
     final fullFill = Path.from(fullCurve)
-      ..lineTo(xForZ(domain), baseline)
-      ..lineTo(xForZ(-domain), baseline)
+      ..lineTo(xForGrade(maxGrade), baseline)
+      ..lineTo(xForGrade(minGrade), baseline)
       ..close();
     canvas.drawPath(
       fullFill,
@@ -603,10 +608,10 @@ class _NormalDistributionPainter extends CustomPainter {
         ).createShader(Rect.fromLTWH(left, top, chartWidth, chartHeight)),
     );
 
-    final leftCurve = curveTo(z);
+    final leftCurve = curveTo(grade);
     final leftFill = Path.from(leftCurve)
-      ..lineTo(xForZ(z), baseline)
-      ..lineTo(xForZ(-domain), baseline)
+      ..lineTo(xForGrade(grade), baseline)
+      ..lineTo(xForGrade(minGrade), baseline)
       ..close();
     canvas.drawPath(leftFill, Paint()..color = color.withValues(alpha: 0.17));
 
@@ -627,7 +632,7 @@ class _NormalDistributionPainter extends CustomPainter {
         ..strokeWidth = 1,
     );
 
-    final markerX = xForZ(z);
+    final markerX = xForGrade(grade);
     canvas.drawLine(
       Offset(markerX, top),
       Offset(markerX, baseline),
@@ -635,7 +640,11 @@ class _NormalDistributionPainter extends CustomPainter {
         ..color = color
         ..strokeWidth = 1.4,
     );
-    canvas.drawCircle(Offset(markerX, yForZ(z)), 3.2, Paint()..color = color);
+    canvas.drawCircle(
+      Offset(markerX, yForGrade(grade)),
+      3.2,
+      Paint()..color = color,
+    );
 
     final labelStyle = TextStyle(
       fontSize: 9,
@@ -679,9 +688,9 @@ class _NormalDistributionPainter extends CustomPainter {
     }
 
     final axisY = baseline + 12;
-    drawText('−3σ', Offset(xForZ(-3), axisY));
-    drawText('moy.', Offset(meanX, axisY));
-    drawText('+3σ', Offset(xForZ(3), axisY));
+    for (var tick = 0; tick <= 20; tick += 5) {
+      drawText('$tick', Offset(xForGrade(tick.toDouble()), axisY));
+    }
 
     final markerLabelColor =
         ThemeData.estimateBrightnessForColor(color) == Brightness.dark
