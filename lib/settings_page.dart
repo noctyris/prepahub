@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'app_lock.dart';
 import 'app_settings.dart';
@@ -11,6 +12,8 @@ import 'devoirs_page.dart';
 import 'navigation_settings.dart';
 
 String _two(int n) => n.toString().padLeft(2, '0');
+
+const _repoUrl = 'https://github.com/noctyris/prepahub';
 
 class SettingsPage extends StatefulWidget {
   final AppSettings settings;
@@ -112,6 +115,17 @@ class _SettingsPageState extends State<SettingsPage> {
       context: context,
       applicationName: 'PrépaHub',
       applicationVersion: _version.isEmpty ? null : 'Version $_version',
+    );
+  }
+
+  Future<void> _openRepository() async {
+    final opened = await launchUrl(
+      Uri.parse(_repoUrl),
+      mode: LaunchMode.externalApplication,
+    );
+    if (opened || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Impossible d’ouvrir le navigateur')),
     );
   }
 
@@ -511,6 +525,14 @@ class _SettingsPageState extends State<SettingsPage> {
                         ? 'Application de suivi de prépa'
                         : 'Version $_version',
                   ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.code),
+                  title: const Text('Code source'),
+                  subtitle: const Text('github.com/noctyris/prepahub'),
+                  trailing: const Icon(Icons.open_in_new),
+                  onTap: () => unawaited(_openRepository()),
                 ),
                 const Divider(height: 1),
                 ListTile(
