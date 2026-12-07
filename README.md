@@ -37,7 +37,7 @@ PrépaHub connects to your school's PRÉPA+ portal and turns its web interface i
 - Weighted average with per-subject coefficients, a target-grade simulator and per-subject trends.
 - Grade histogram and weekly trends, plus an optional per-grade normal curve based on that grade's class average and standard deviation.
 - Sort grades by time, grade, rank or subject, in ascending or descending order.
-- Add a grade locally until it is published on the portal.
+- Add grades and mock-exam (DS) results manually, with optional class average and standard deviation.
 
 ### Organisation
 

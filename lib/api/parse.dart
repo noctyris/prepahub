@@ -15,6 +15,9 @@ class Note {
   final double? moyenne;
   final double? ecartType;
   final bool local;
+
+  /// Note de DS saisie à la main : elle ne sera pas publiée sur le portail.
+  final bool ds;
   Note({
     this.id,
     required this.matiere,
@@ -24,6 +27,7 @@ class Note {
     this.moyenne,
     this.ecartType,
     this.local = false,
+    this.ds = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -36,6 +40,7 @@ class Note {
     'moyenne': moyenne,
     'ecartType': ecartType,
     if (local) 'local': true,
+    if (ds) 'ds': true,
   };
 
   factory Note.fromJson(Map<String, dynamic> json) {
@@ -57,6 +62,7 @@ class Note {
       moyenne: asDouble(json['moyenne']),
       ecartType: asDouble(json['ecartType']),
       local: json['local'] == true,
+      ds: json['ds'] == true,
     );
   }
 }

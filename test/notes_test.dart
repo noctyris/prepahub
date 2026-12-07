@@ -32,6 +32,7 @@ void main() {
     expect(copy.notes.first.rang.total, 42);
     expect(copy.notes.first.moyenne, 11.2);
     expect(copy.notes.first.local, isFalse);
+    expect(copy.notes.first.ds, isFalse);
   });
 
   test('une note locale conserve son identifiant', () {
@@ -49,6 +50,26 @@ void main() {
     expect(copy.id, 'local-1');
     expect(copy.local, isTrue);
     expect(copy.note, 12);
+  });
+
+  test('une note de DS conserve ses statistiques de classe', () {
+    final note = Note(
+      id: 'local-ds-1',
+      matiere: 'Maths',
+      note: 15,
+      professeur: '',
+      rang: Rang(),
+      moyenne: 12.67,
+      ecartType: 1.62,
+      local: true,
+      ds: true,
+    );
+
+    final copy = Note.fromJson(note.toJson());
+
+    expect(copy.ds, isTrue);
+    expect(copy.moyenne, 12.67);
+    expect(copy.ecartType, 1.62);
   });
 
   test('les signatures ignorent les notes locales et suivent la semaine', () {
