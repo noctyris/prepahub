@@ -18,6 +18,15 @@ class Note {
 
   /// Note de DS saisie à la main : elle ne sera pas publiée sur le portail.
   final bool ds;
+
+  /// Quartiles de la classe pour un DS (0–20), saisis à la main.
+  final double? q1;
+  final double? median;
+  final double? q3;
+
+  /// Effectif de la classe, utilisé pour estimer le rang d'un DS.
+  final int? effectif;
+
   Note({
     this.id,
     required this.matiere,
@@ -28,6 +37,10 @@ class Note {
     this.ecartType,
     this.local = false,
     this.ds = false,
+    this.q1,
+    this.median,
+    this.q3,
+    this.effectif,
   });
 
   Map<String, dynamic> toJson() => {
@@ -41,6 +54,10 @@ class Note {
     'ecartType': ecartType,
     if (local) 'local': true,
     if (ds) 'ds': true,
+    'q1': q1,
+    'median': median,
+    'q3': q3,
+    'effectif': effectif,
   };
 
   factory Note.fromJson(Map<String, dynamic> json) {
@@ -63,6 +80,10 @@ class Note {
       ecartType: asDouble(json['ecartType']),
       local: json['local'] == true,
       ds: json['ds'] == true,
+      q1: asDouble(json['q1']),
+      median: asDouble(json['median']),
+      q3: asDouble(json['q3']),
+      effectif: asInt(json['effectif']),
     );
   }
 }

@@ -63,6 +63,7 @@ void main() {
       ecartType: 1.62,
       local: true,
       ds: true,
+      effectif: 36,
     );
 
     final copy = Note.fromJson(note.toJson());
@@ -70,6 +71,31 @@ void main() {
     expect(copy.ds, isTrue);
     expect(copy.moyenne, 12.67);
     expect(copy.ecartType, 1.62);
+    expect(copy.effectif, 36);
+  });
+
+  test('un DS conserve aussi ses quartiles', () {
+    final note = Note(
+      id: 'ds-2',
+      matiere: 'Physique',
+      note: 13,
+      professeur: '',
+      rang: Rang(),
+      moyenne: 11.5,
+      q1: 8,
+      median: 11.5,
+      q3: 15,
+      effectif: 42,
+      local: true,
+      ds: true,
+    );
+
+    final copy = Note.fromJson(note.toJson());
+
+    expect(copy.q1, 8);
+    expect(copy.median, 11.5);
+    expect(copy.q3, 15);
+    expect(copy.effectif, 42);
   });
 
   test('les signatures ignorent les notes locales et suivent la semaine', () {
