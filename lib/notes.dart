@@ -6,6 +6,7 @@ import 'app_settings.dart';
 import 'api/client.dart';
 import 'api/parse.dart';
 import 'devoirs_notifications.dart';
+import 'ds_page.dart';
 import 'edt.dart';
 import 'grade_detail.dart';
 import 'login.dart';
@@ -26,11 +27,8 @@ String _fmt(double? v) {
 String _weekTitle(Semaine semaine) => 'Semaine ${semaine.numero ?? '?'}';
 
 String _localNoteSubtitle(Note note) {
-  final parts = [
-    if (note.ds) 'DS',
-    if (note.professeur.trim().isNotEmpty) note.professeur.trim(),
-  ];
-  return parts.isEmpty ? 'Ajout manuel' : parts.join(' · ');
+  final professor = note.professeur.trim();
+  return professor.isEmpty ? 'Ajout manuel' : professor;
 }
 
 String _weekDates(Semaine semaine) =>
@@ -89,6 +87,12 @@ class _NotesPageState extends State<NotesPage> {
   List<Semaine>? semaines;
   List<Note> _localNotes = [];
   Map<String, int> _subjectSeeds = const {};
+
+  List<Note> get _manualNotes => [
+    for (final note in _localNotes)
+      if (!note.ds) note,
+  ];
+
   final Set<String> _ignoredDuplicates = {};
   String? error;
   String? loginNotice;
@@ -377,7 +381,21 @@ class _NotesPageState extends State<NotesPage> {
     unawaited(_loadSubjectSeeds(semaines ?? const [], next));
   }
 
-  /// Matières déjà reçues dans les notes du portail, regroupées et triées.
+  Future<void> _openDsPage() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            DsPage(subjects: _localNoteSubjects(), subjectSeeds: _subjectSeeds),
+      ),
+    );
+    if (!mounted) return;
+    final local = await NotesStore.loadLocalNotes();
+    if (!mounted) return;
+    setState(() => _localNotes = local);
+    unawaited(_loadSubjectSeeds(semaines ?? const [], local));
+  }
+
+  /// Matières déjà reçues dans les notes du portail ou saisies à la main.
   List<String> _localNoteSubjects() {
     final subjects = <String>{};
     for (final semaine in semaines ?? const <Semaine>[]) {
@@ -386,6 +404,10 @@ class _NotesPageState extends State<NotesPage> {
         final matiere = canonicalSubject(note.matiere);
         if (matiere.isNotEmpty) subjects.add(matiere);
       }
+    }
+    for (final note in _localNotes) {
+      final matiere = canonicalSubject(note.matiere);
+      if (matiere.isNotEmpty) subjects.add(matiere);
     }
     return subjects.toList()
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
@@ -602,7 +624,7 @@ class _NotesPageState extends State<NotesPage> {
         widget.sortDirection,
       );
       final localNotes = orderedNotes(
-        _localNotes,
+        _manualNotes,
         widget.sort,
         widget.sortDirection,
       );
@@ -616,7 +638,12 @@ class _NotesPageState extends State<NotesPage> {
                 title: const Text('Mes notes'),
                 actions: [
                   IconButton(
-                    tooltip: 'Ajouter une note ou un DS',
+                    tooltip: 'Mes DS',
+                    icon: const Icon(Icons.assignment_outlined),
+                    onPressed: () => unawaited(_openDsPage()),
+                  ),
+                  IconButton(
+                    tooltip: 'Ajouter une note',
                     icon: const Icon(Icons.add_chart_outlined),
                     onPressed: _addLocalNote,
                   ),
@@ -634,19 +661,19 @@ class _NotesPageState extends State<NotesPage> {
                     child: _OfflineBanner(cacheDate: _cacheDate),
                   ),
                 ),
-              if (weeks.isNotEmpty || _localNotes.isNotEmpty)
+              if (weeks.isNotEmpty || _manualNotes.isNotEmpty)
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   sliver: SliverToBoxAdapter(
                     child: NotesOverview(
                       semaines: weeks,
-                      extraNotes: _localNotes,
+                      extraNotes: _manualNotes,
                       subjectSeeds: _subjectSeeds,
                       histogramStep: widget.histogramStep.points,
                     ),
                   ),
                 ),
-              if (_localNotes.isNotEmpty)
+              if (_manualNotes.isNotEmpty)
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                   sliver: SliverToBoxAdapter(
@@ -657,7 +684,7 @@ class _NotesPageState extends State<NotesPage> {
                     ),
                   ),
                 ),
-              if (weeks.isEmpty && _localNotes.isEmpty)
+              if (weeks.isEmpty && _manualNotes.isEmpty)
                 const SliverFillRemaining(
                   hasScrollBody: false,
                   child: Center(child: Text('Aucune note pour le moment')),
@@ -773,7 +800,7 @@ class _LocalNotesCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Text(
-                'DS et notes pas encore publiées sur le portail.',
+                'Notes pas encore publiées sur le portail.',
                 style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
               ),
             ),
@@ -785,7 +812,7 @@ class _LocalNotesCard extends StatelessWidget {
                   context,
                   note: note,
                   showNormalDistribution: showNormalDistribution,
-                  weekLabel: note.ds ? 'DS' : 'Note locale',
+                  weekLabel: 'Note locale',
                   accent: cs.tertiary,
                 ),
                 title: Text(note.matiere),
@@ -832,13 +859,8 @@ class _LocalNoteDialogState extends State<_LocalNoteDialog> {
   final _customMatiere = TextEditingController();
   final _note = TextEditingController();
   final _professeur = TextEditingController();
-  final _moyenne = TextEditingController();
-  final _ecartType = TextEditingController();
-  bool _ds = false;
   String? _subjectError;
   String? _noteError;
-  String? _moyenneError;
-  String? _ecartTypeError;
 
   @override
   void initState() {
@@ -851,8 +873,6 @@ class _LocalNoteDialogState extends State<_LocalNoteDialog> {
     _customMatiere.dispose();
     _note.dispose();
     _professeur.dispose();
-    _moyenne.dispose();
-    _ecartType.dispose();
     super.dispose();
   }
 
@@ -885,24 +905,6 @@ class _LocalNoteDialogState extends State<_LocalNoteDialog> {
       setState(() => _noteError = 'Indique une note entre 0 et 20');
       return;
     }
-    double? moyenne;
-    final rawMoyenne = _moyenne.text.trim().replaceAll(',', '.');
-    if (_ds && rawMoyenne.isNotEmpty) {
-      moyenne = double.tryParse(rawMoyenne);
-      if (moyenne == null || moyenne < 0 || moyenne > 20) {
-        setState(() => _moyenneError = 'Moyenne entre 0 et 20');
-        return;
-      }
-    }
-    double? ecartType;
-    final rawEcartType = _ecartType.text.trim().replaceAll(',', '.');
-    if (_ds && rawEcartType.isNotEmpty) {
-      ecartType = double.tryParse(rawEcartType);
-      if (ecartType == null || ecartType <= 0) {
-        setState(() => _ecartTypeError = 'Écart type positif attendu');
-        return;
-      }
-    }
     Navigator.pop(
       context,
       Note(
@@ -911,10 +913,7 @@ class _LocalNoteDialogState extends State<_LocalNoteDialog> {
         note: value,
         professeur: _professeur.text.trim(),
         rang: Rang(),
-        moyenne: moyenne,
-        ecartType: ecartType,
         local: true,
-        ds: _ds,
       ),
     );
   }
@@ -927,12 +926,9 @@ class _LocalNoteDialogState extends State<_LocalNoteDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              _ds
-                  ? 'Cette note reste sur cet appareil : les DS ne passent '
-                        'pas par le portail.'
-                  : 'Elle reste sur cet appareil jusqu’à sa publication sur '
-                        'le portail.',
+            const Text(
+              'Elle reste sur cet appareil jusqu’à sa publication sur le '
+              'portail.',
             ),
             const SizedBox(height: 16),
             if (widget.subjects.isNotEmpty)
@@ -1001,54 +997,6 @@ class _LocalNoteDialogState extends State<_LocalNoteDialog> {
                 if (_noteError != null) setState(() => _noteError = null);
               },
             ),
-            const SizedBox(height: 4),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              secondary: const Icon(Icons.assignment_outlined),
-              title: const Text('Note de DS'),
-              subtitle: const Text(
-                'Les DS ne sont pas publiés sur le portail.',
-              ),
-              value: _ds,
-              onChanged: (value) => setState(() => _ds = value),
-            ),
-            if (_ds) ...[
-              const SizedBox(height: 4),
-              TextField(
-                controller: _moyenne,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Moyenne de classe (facultatif)',
-                  border: const OutlineInputBorder(),
-                  errorText: _moyenneError,
-                  helperText: 'Pour situer le DS dans la classe.',
-                ),
-                onChanged: (_) {
-                  if (_moyenneError != null) {
-                    setState(() => _moyenneError = null);
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _ecartType,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Écart type (facultatif)',
-                  border: const OutlineInputBorder(),
-                  errorText: _ecartTypeError,
-                ),
-                onChanged: (_) {
-                  if (_ecartTypeError != null) {
-                    setState(() => _ecartTypeError = null);
-                  }
-                },
-              ),
-            ],
             const SizedBox(height: 12),
             TextField(
               controller: _professeur,

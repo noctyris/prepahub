@@ -37,7 +37,7 @@ PrépaHub se connecte au portail PRÉPA+ de ton lycée et transforme son interfa
 - Moyenne pondérée avec coefficients par matière, simulateur de note cible et évolution par matière.
 - Histogramme des notes à l’échelon réglable et évolution par semaine, avec une courbe normale optionnelle par note basée sur la moyenne et l’écart type de sa classe.
 - Tri des notes par temps, note, rang ou matière, en ordre croissant ou décroissant.
-- Ajout manuel de notes et de DS, avec moyenne et écart type de classe facultatifs pour situer la note.
+- Ajout manuel de notes et page dédiée aux DS, avec moyenne et écart type ou quartiles de classe pour la distribution et le rang estimé.
 
 ### Organisation
 
